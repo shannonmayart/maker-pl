@@ -114,6 +114,15 @@ td input,td select{padding:6px 8px}
 .bkd summary{list-style:none;cursor:pointer}.bkd summary::-webkit-details-marker{display:none}.bkd summary .mgr span::before{content:"▸";display:inline-block;width:12px;margin-right:2px;font-size:11px;color:var(--mute);transition:transform .15s}.bkd[open] summary .mgr span::before{transform:rotate(90deg)}.bkd>.bkh span::before{content:"";display:inline-block;width:14px}
 .bks{padding:0 0 6px 24px;border-bottom:1px solid var(--line)}.bks .bkx{border-bottom:0;padding:4px 0;font-size:13.5px}.bks .bkx span{color:var(--mute)}.bkd[open]>summary .mgr{border-bottom-color:transparent}
 .ovbk .ovbar{margin:0 0 6px}
+.rnfc{display:block;margin-top:2px}.rnfc b{color:var(--ink)}
+.calbar{align-items:center;gap:10px}.caly{font-size:20px;min-width:56px;text-align:center}.calchips{gap:6px 8px}.calchips .b{display:inline-flex;align-items:center;gap:6px}.caldot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.calg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin:12px 0}.calm{border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;background:var(--card)}.calm.calsel{border-color:var(--acc)}
+.calmh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--ink);font-family:inherit;font-weight:600;font-size:14px;padding:4px 4px 6px;cursor:pointer}.calmh small{color:var(--mute);font-weight:500}
+.calw{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;font-size:11px}.calw>span:nth-child(-n+7){color:var(--mute);font-size:10px;padding-bottom:2px}
+.cald{position:relative;display:flex;align-items:center;justify-content:center;height:27px;border-radius:7px;border:0;background:none;color:var(--ink);font:inherit;font-size:11.5px;padding:0}button.cald{cursor:pointer;font-weight:600}button.cald:hover{background:var(--accbg)}.cald.past{opacity:.6}
+.cald.today{outline:2px solid var(--acc);outline-offset:-2px}.cald.sel{background:var(--accbg)}.caldots{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:2px}.caldots i{width:4px;height:4px;border-radius:50%}
+.calr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;color:var(--ink);font:inherit}button.calr{cursor:pointer}button.calr:hover{background:var(--accbg)}.calr:last-child{border-bottom:0}
+.calrt{flex:1;min-width:0;display:flex;flex-direction:column}.calrt b{font-weight:600;overflow-wrap:anywhere}.calrt small{color:var(--mute)}.calrd{color:var(--mute);font-size:12.5px;white-space:nowrap;text-align:right}
 </style></head>
 <body>
 <header><div class="bar-in"><span class="brand">Maker P&amp;L</span><button class="b s sy" id="sy" data-a="syInfo">Set up sync</button><button class="b s" data-a="gsOpen" aria-label="Search everything">🔍 Search</button><button class="b s burger" data-a="menu" aria-label="Menu" aria-expanded="false">☰</button><div id="menu" class="menu"><nav id="nav"></nav><button class="b s mi mob" data-a="nav" data-id="ins:top">Insights</button><button class="b s mi" data-a="tab" data-id="settings">Settings</button><button class="b s mi" data-a="backup">Backup</button></div></div></header>
@@ -464,7 +473,7 @@ function runStats(){if(CC.has('runst'))return CC.get('runst');
    if(isSet(p)){const pc=setPieces(p),w=pc.map(x=>x.q*(mk(x.p)+.0001)),W=w.reduce((a,b)=>a+b,0),tot=l.net+l.mr;pc.forEach((x,i)=>{const pq=q*x.q;sold[x.p.id]=(sold[x.p.id]||0)+pq;ev.push({d,pid:x.p.id,q:pq,ct:W>0?tot*w[i]/W:0})})}
    else{sold[p.id]=(sold[p.id]||0)+q;ev.push({d,pid:p.id,q,ct:l.net+l.mr})}}}
  const runs=[...runsR()].map((r,i)=>({r,i,k:runCalc(r)})).sort((a,b)=>(a.r.date||'9999').localeCompare(b.r.date||'9999')||a.i-b.i),Q={};
- for(const o of runs){R[o.r.id]={T:o.k.T,made:o.k.pcs,sold:0,earn:0,be:'',rej:o.k.rej,rejc:o.k.rejc,wo:0,woc:0,it:{}};
+ for(const o of runs){R[o.r.id]={T:o.k.T,made:o.k.pcs,sold:0,earn:0,be:'',rej:o.k.rej,rejc:o.k.rejc,wo:0,woc:0,it:{},hist:[]};
   for(const id in o.k.by){const b=o.k.by[id];R[o.r.id].it[id]={sold:0,q:b.q,unit:b.unit,share:b.share,earn:0,be:'',rej:b.rej,wo:0};
    const v=b.sec>0?varOf(b.pid):null,gd=b.q-b.rej-(v?b.sec:0);
    (Q[b.pid]=Q[b.pid]||[]).push({rid:o.r.id,id,left:gd});MD[b.pid]=(MD[b.pid]||0)+gd;
@@ -482,11 +491,11 @@ function runStats(){if(CC.has('runst'))return CC.get('runst');
   let rest=e.q;const L=Q[e.pid]||[];
   for(const x of L){if(rest<=1e-9)break;if(x.left<=1e-9)continue;const t=Math.min(x.left,rest);x.left-=t;rest-=t;
    if(e.adj){if(e.adj==='dg')(Q[e.to]=Q[e.to]||[]).push({rid:x.rid,id:x.id,left:t});else if(x.rid){const r=R[x.rid],ii=r.it[x.id];r.wo+=t;r.woc+=t*ii.unit;ii.wo+=t}continue}
-   if(x.rid){const r=R[x.rid];r.sold+=t;const ii=r.it[x.id];ii.sold+=t;ii.earn+=e.ct*t/e.q;if(!ii.be&&ii.share>0&&ii.earn>=ii.share-1e-9)ii.be=e.d;r.earn+=e.ct*t/e.q;if(!r.be&&r.T>0&&r.earn>=r.T-1e-9)r.be=e.d}}}
+   if(x.rid){const r=R[x.rid];r.sold+=t;const ii=r.it[x.id];ii.sold+=t;ii.earn+=e.ct*t/e.q;if(!ii.be&&ii.share>0&&ii.earn>=ii.share-1e-9)ii.be=e.d;r.earn+=e.ct*t/e.q;r.hist.push({d:e.d,t,e:e.ct*t/e.q});if(!r.be&&r.T>0&&r.earn>=r.T-1e-9)r.be=e.d}}}
  const o={P,R};CC.set('runst',o);return o}
 const stockOf=p=>p?runStats().P[p.id]||null:null;
 function runCard(r){const m=runMeta(r),col=!!(view.col&&view.col['run'+r.id]),dated=/^\d{4}-\d\d-\d\d$/.test(r.date||''),
- sm=[dated?fd(r.date):'No date paid',r.supplier,gbp(m.k.T),m.k.pcs+' piece'+(m.k.pcs===1?'':'s'),m.k.T>0&&m.k.pcs?(m.st.be?'Paid back'+(m.st.earn-m.st.T>0.004?' ('+gbp(m.st.earn-m.st.T)+' profit so far)':''):Math.round(m.pct)+'% paid back'):''].filter(Boolean).join(' · '),
+ sm=[dated?fd(r.date):'No date paid',r.supplier,gbp(m.k.T),m.k.pcs+' piece'+(m.k.pcs===1?'':'s'),m.k.T>0&&m.k.pcs?(m.st.be?'Paid back'+(m.st.earn-m.st.T>0.004?' ('+gbp(m.st.earn-m.st.T)+' profit so far)':''):Math.round(m.pct)+'% paid back'+(()=>{const f=runForecast(m.st);return f&&f.k==='date'?' (due about '+fcWhen(f)+')':''})()):''].filter(Boolean).join(' · '),
  hd=`<button class="rntb" data-a="runTgl" data-id="${r.id}" aria-expanded="${!col}"><span class="rnch" aria-hidden="true">${col?'▸':'▾'}</span><span class="rntn"><b>${esc(r.name||'Untitled run')}</b><small>${esc(sm)}</small></span></button>`;
  if(col)return`<div class="card rnc rncl">${hd}</div>`;
  return runInner(r).replace('<div class="card rnc">','<div class="card rnc">'+hd)}
@@ -660,6 +669,13 @@ function payDraws(D){const c=payCfg(),f=view.pdw||{},ts=payTaxStart(),L=[...(c.d
  ${L.length?L.map(d=>`<div class="ovcr"><span><span>${esc(fd(d.date))}${d.note?' · '+esc(d.note):''}</span></span><span style="display:flex;gap:10px;align-items:center"><b>${gbp(n(d.amt))}</b><button class="b s ${armed==='paydl'+d.id?'d':''}" data-a="payDel" data-id="${d.id}" aria-label="Remove this payment">${armed==='paydl'+d.id?'Confirm':'✕'}</button></span></div>`).join(''):'<div class="empty" style="padding:10px 0">Nothing logged yet.</div>'}</div>`}
 function openProd(id){const p=S.products.find(p=>p.id===id);if(!p)return;const d={...p};d.pk=JSON.parse(JSON.stringify(p.pk||{event:[],online:[]}));if(p.set)d.set=JSON.parse(JSON.stringify(p.set));if(!p.wholesale&&p.wAuto===undefined)d.wAuto=true;recalc(d);view.modal={t:'prod',id,d}}
 function secAct(a,id){
+ if(a==='calY'){view.cy=+id?(+view.cy||new Date().getFullYear())+(+id):new Date().getFullYear();view.cs='';render();window.scrollTo(0,0);return true}
+ if(a==='calM'){view.cs=id;render();setTimeout(()=>{try{document.getElementById('calag').scrollIntoView({block:'nearest'})}catch(e){}},40);return true}
+ if(a==='calD'){view.cs=view.cs===id?id.slice(0,7):id;render();setTimeout(()=>{try{document.getElementById('calag').scrollIntoView({block:'nearest'})}catch(e){}},40);return true}
+ if(a==='calF'){view.cf=view.cf||{};view.cf[id]=!view.cf[id];render();return true}
+ if(a==='calGo'){const[k,i]=String(id).split('|');view.modal=null;view.sheet=null;
+  if(k==='sheet'){view.tab='sheets';view.sheet=i}else if(k==='run'){view.tab='products';view.ptab='runs'}else if(k==='job'){view.tab='custom';view.cwo=i}else if(k==='pay'){view.tab='money';view.mot='ledger'}else if(k==='biz'){view.tab='biz'}else if(k==='tax'){view.tab='money';view.mot='year'}
+  render();window.scrollTo(0,0);return true}
  if(a==='pgMore'){view.pg=view.pg||{};view.pg[id]=pgN(id)+200;render();return true}
  if(a==='nav'){navTo(id);render();window.scrollTo(0,0);return true}
  if(a==='area'){const A=AREAS.find(x=>x.k===id);if(A){const last=(view.alast&&view.alast[id])||A.items[0][0];if(navState()[0]===id&&A.items.length>1&&!view.sheet){navTo(id+':'+A.items[0][0])}else navTo(id+':'+last);render();window.scrollTo(0,0)}return true}
@@ -702,8 +718,31 @@ function runPayBk(r,k,st){const o=!!(view.col&&view.col['rpb'+r.id]),ids=Object.
  if(o)b+=ids.map(id=>{const q=k.by[id],it=st.it[id]||{sold:0,q:q.q,share:q.share,earn:0,be:'',rej:q.rej,wo:0},p=prodBy(q.pid),sh=q.share,pct=Math.min(100,sh>0?it.earn/sh*100:0),left=Math.max(0,q.q-q.rej-it.sold-(it.wo||0));
   return`<div class="rnpi"><div class="rnpin"><b>${esc(p?p.name||'Unnamed':'Deleted product')}</b><span class="${it.be?'pos':''}">${it.be?'Paid back'+(it.be<'9999'?' on '+esc(fd(it.be)):''):Math.round(pct)+'% paid back'}</span></div><div class="rnpb" role="img" aria-label="${Math.round(pct)}% of this product's share paid back"><i style="width:${pct}%" class="${it.be?'ok':''}"></i></div><div class="rnpis">${Math.round(it.sold*100)/100} of ${Math.round((q.q-q.rej)*100)/100} sold · ${gbp(it.earn)} earned toward its ${gbp(sh)} share${it.be&&it.earn>sh?' · '+gbp(it.earn-sh)+' profit so far':''}${left>0?' · '+Math.round(left*100)/100+' left':''}</div></div>`}).join('');
  return b+'</div>'}
+/* ---- When will a run pay itself back? ----
+   Uses what the run has earned per piece so far, how many pieces are left, and its earnings over the last 90 days (at least 14).
+   It is a rough guide: it assumes recent sales continue and does not know about seasons or upcoming events. */
+function runForecast(st){if(!st||!(st.T>0)||st.be)return null;
+ const left=Object.values(st.it).reduce((a,x)=>a+Math.max(0,x.q-(x.rej||0)-x.sold-(x.wo||0)),0),need=st.T-st.earn;
+ if(!(st.sold>0))return{k:'none',need,left};
+ const per=st.earn/st.sold;if(!(per>0.0005))return{k:'low',need,left,per};
+ const more=need/per;if(more>left+1e-6)return{k:'short',need,left,more,per,short:need-left*per};
+ const ms=d=>Date.parse(/^\d{4}-\d\d$/.test(d)?d+'-15':d),now=Date.now(),h=(st.hist||[]).filter(x=>/^\d{4}-\d\d(-\d\d)?$/.test(x.d)&&x.d<'9999'&&ms(x.d)<=now+864e5);
+ if(!h.length)return{k:'idle',need,left,more,per};
+ const first=Math.min(...h.map(x=>ms(x.d))),span=Math.min(90,Math.max(14,(now-first)/864e5)),since=now-span*864e5,rate=h.filter(x=>ms(x.d)>=since).reduce((a,x)=>a+x.e,0)/span;
+ if(!(rate>0.0001))return{k:'idle',need,left,more,per};
+ const days=Math.ceil(need/rate);if(days>1095)return{k:'far',need,left,more,per,rate};
+ return{k:'date',need,left,more,per,rate,days,date:new Date(now+days*864e5)}}
+const fcWhen=f=>f.days<=60?f.date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):f.date.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+function runFcText(st){const f=runForecast(st);if(!f)return'';const pcs=v=>{const c=Math.ceil(v-1e-9);return c+' piece'+(c===1?'':'s')};let t='';
+ if(f.k==='none')t='Nothing from this run has sold yet, so there is no forecast. It needs about '+gbp(f.need)+' of sales to pay back, and all '+Math.round(f.left*100)/100+' pieces are still in stock.';
+ else if(f.k==='low')t='Sales from this run are earning almost nothing per piece, so it may not pay back at current prices.';
+ else if(f.k==='short')t='Unlikely to pay back at current prices. So far each piece has earned about '+gbp(f.per)+', so selling all '+Math.round(f.left*100)/100+' pieces still left would leave it about '+gbp(f.short)+' short.';
+ else if(f.k==='idle')t='About '+pcs(f.more)+' still need to sell ('+gbp(f.need)+'). There have been no recent sales from this run, so there is no date forecast.';
+ else if(f.k==='far')t='At your recent pace it would take more than three years to pay back. About '+pcs(f.more)+' still need to sell ('+gbp(f.need)+').';
+ else t='At your recent pace (about '+gbp(f.rate*7)+' a week from this run) it should pay back around '+fcWhen(f)+'. About '+pcs(f.more)+' still need to sell ('+gbp(f.need)+'), and '+Math.round(f.left*100)/100+' are left.';
+ return`<span class="rnfc"><b>Forecast:</b> ${esc(t)}</span>`}
 function runPay(k,st){const pct=Math.min(100,st.T>0?st.earn/st.T*100:0),left=Math.max(0,k.pcs-k.rej-st.sold-(st.wo||0)),unsold=Object.values(st.it).reduce((a,x)=>a+Math.max(0,x.q-(x.rej||0)-x.sold-(x.wo||0))*x.unit,0);
- return`<div class="rnp"><div class="rnpb" role="img" aria-label="${Math.round(pct)}% of this run paid back"><i style="width:${pct}%" class="${st.be?'ok':''}"></i></div><div class="rnpt"><b>${st.be?'Paid back'+(st.be<'9999'?' on '+esc(fd(st.be)):''):Math.round(pct)+'% paid back'}</b><span>${Math.round(st.sold*100)/100} of ${k.pcs-k.rej} sellable pieces sold · ${gbp(st.earn)} earned toward the ${gbp(st.T)} cost${st.be&&st.earn>st.T?' · '+gbp(st.earn-st.T)+' profit so far':''}</span>${k.rej>0||st.wo>0?`<span>${k.rej>0?Math.round(k.rej*100)/100+' unsellable (about '+gbp(k.rejc)+' of the cost, carried by the pieces that sell)':''}${k.rej>0&&st.wo>0?' · ':''}${st.wo>0?Math.round(st.wo*100)/100+' written off, '+gbp(st.woc)+' of cost':''}</span>`:''}<span>${left>0?Math.round(left*100)/100+' piece'+(left===1?'':'s')+' left, '+gbp(unsold)+' of the cost still in unsold stock':'Everything in this run has sold'}</span></div></div>`}
+ return`<div class="rnp"><div class="rnpb" role="img" aria-label="${Math.round(pct)}% of this run paid back"><i style="width:${pct}%" class="${st.be?'ok':''}"></i></div><div class="rnpt"><b>${st.be?'Paid back'+(st.be<'9999'?' on '+esc(fd(st.be)):''):Math.round(pct)+'% paid back'}</b><span>${Math.round(st.sold*100)/100} of ${k.pcs-k.rej} sellable pieces sold · ${gbp(st.earn)} earned toward the ${gbp(st.T)} cost${st.be&&st.earn>st.T?' · '+gbp(st.earn-st.T)+' profit so far':''}</span>${k.rej>0||st.wo>0?`<span>${k.rej>0?Math.round(k.rej*100)/100+' unsellable (about '+gbp(k.rejc)+' of the cost, carried by the pieces that sell)':''}${k.rej>0&&st.wo>0?' · ':''}${st.wo>0?Math.round(st.wo*100)/100+' written off, '+gbp(st.woc)+' of cost':''}</span>`:''}<span>${left>0?Math.round(left*100)/100+' piece'+(left===1?'':'s')+' left, '+gbp(unsold)+' of the cost still in unsold stock':'Everything in this run has sold'}</span>${runFcText(st)}</div></div>`}
 function runInner(r){const k=runCalc(r),st=runStats().R[r.id]||{T:0,made:0,sold:0,earn:0,be:'',it:{}},P=S.products.filter(p=>!isSet(p)),B=f=>`data-b="rn|${r.id}|${f}"`,
  opt=sel=>prodOptG(sel,{blank:'Choose a product',only:p=>!isSet(p)&&!p.pv,lab:p=>(p.name||'Unnamed')+(p.sku?'  ·  '+p.sku:'')+(p.retired?' (retired)':'')}),
  uneq=(r.items||[]).some(x=>x.pid&&n(x.qty)>0&&Math.abs(runW(x)-1)>1e-9),dated=/^\d{4}-\d\d-\d\d$/.test(r.date||'');
@@ -755,6 +794,48 @@ function opCalc(P,T,E){E=E||opEff(P);const q=n(T.qty),unit=n(T.unit);if(!(q>0))r
  return{q,total,landed,net,pp,be,bePct:be!=null?be/q:null,all,atSt,sold,roi:total>0?all/total:0,out:E.pace>0?(E.stock+q)/E.pace:null,pay:E.pace>0&&be!=null?(E.stock+be)/E.pace:null,loss:be==null||be>q}}
 function opTiers(P){const E=opEff(P),R=(P.tiers||[]).map(T=>({T,c:opCalc(P,T,E)})).filter(x=>x.c).sort((a,b)=>a.c.q-b.c.q);
  const ok=R.filter(x=>E.pace<=0||x.c.out<=E.max),best=ok.length?ok.reduce((a,b)=>b.c.atSt>a.c.atSt+1e-9?b:a):null;return{E,R,best}}
+/* ---- Year at a glance ----
+   One calendar for the whole year: events, wholesale orders, event deadlines (apply-by and fee due dates), production runs, custom work
+   deadlines, payments due, yearly renewals and the usual UK Self Assessment dates. Everything comes from data already in the app. */
+const CALT={ev:['Events','#2b6cb0'],ws:['Wholesale orders','#dd6b20'],dl:['Event deadlines','#cf3a3a'],run:['Production runs','#7c55d6'],job:['Custom work deadlines','#b7791f'],pay:['Payments due','#1f9d9d'],ren:['Yearly renewals','#8a94a6'],tax:['Tax dates','#2f9e6b']},CALORD=Object.keys(CALT);
+const calOk=d=>/^\d{4}-\d\d-\d\d$/.test(d||'');
+const calMonth=(Y,m)=>new Date(Y,m,1).toLocaleDateString('en-GB',{month:'long'});
+function calItems(Y){const out=[],yS=Y+'-01-01',yE=Y+'-12-31',today=iso(new Date());
+ const add=(t,d,e,title,sub,go)=>{if(!calOk(d))return;e=calOk(e)&&e>d?e:d;if(d>yE||e<yS)return;out.push({t,d,e,title,sub:sub||'',go:go||''})};
+ for(const s of S.sheets){
+  if(s.type==='event'||s.crowd){const last=s.end&&s.end>s.date?s.end:s.date,past=(last||'')<today;let sub='';
+   if(past){try{const c=calc(s);sub=Math.abs(c.net)>=0.005?gbp(Math.abs(c.net))+(c.net<0?' loss':' profit'):''}catch(x){}if(!sub)sub=s.status||''}else sub=s.status||'';
+   add('ev',s.date,s.end,title(s),sub,'sheet|'+s.id);
+   if(!past&&s.type==='event'&&!s.crowd){const st=s.status||'';
+    if(s.apply&&!['Applied','Accepted','Fee paid','Declined'].includes(st))add('dl',s.apply,'','Apply by: '+title(s),'Event on '+fd(s.date),'sheet|'+s.id);
+    if(s.feeDue&&!['Fee paid','Declined'].includes(st))add('dl',s.feeDue,'','Pay fee: '+title(s),'Event on '+fd(s.date),'sheet|'+s.id)}
+  }else if(s.type==='wholesale'){let sub='';try{sub=gbp(calc(s).rev)+' order'}catch(x){}add('ws',s.date,'',title(s),sub,'sheet|'+s.id)}}
+ for(const r of runsR()){let sub='';try{const k=runCalc(r);sub=[r.supplier,gbp(k.T),Math.round(k.pcs*100)/100+' pieces'].filter(Boolean).join(' · ')}catch(x){}add('run',r.date,'',r.name||'Production run',sub,'run|'+r.id)}
+ for(const j of cw().jobs){if(['Cancelled','Paid'].includes(j.stage))continue;add('job',j.deadline,'',(j.title||j.no||'Custom job'),'Customer deadline'+(j.stage?' · '+j.stage:''),'job|'+j.id)}
+ try{for(const x of moRows()){if(x.ex||x.paid||!x.due||!(x.amt>0))continue;add('pay',x.due,'',(x.dir==='in'?'Payment due from ':'Bill due to ')+(x.co||x.name||'(no name)'),gbp(x.amt)+(x.due<today?' · overdue':''),'pay|'+x.id)}}catch(x){}
+ for(const e of S.biz||[]){if(e.freq!=='yearly'||!calOk(e.date))continue;let d=Y+e.date.slice(4);const t=new Date(d+'T00:00:00');if(isNaN(t)||t.getMonth()+1!==+d.slice(5,7))d=Y+'-02-28';if(d<e.date||(e.end&&d>e.end))continue;add('ren',d,'',e.desc||'Yearly cost',gbp(n(e.amt))+' a year','biz|'+e.id)}
+ const L=taxLbl;[[Y+'-01-31','Self Assessment: online return and tax bill due','Return for '+L(Y-2)+', plus the first payment on account for '+L(Y-1)],[Y+'-04-05','Tax year '+L(Y-1)+' ends','Last day of the '+L(Y-1)+' tax year'],[Y+'-07-31','Self Assessment: second payment on account due','For the '+L(Y-1)+' tax year'],[Y+'-10-05','Last day to register for Self Assessment','If you started self-employment in the '+L(Y-1)+' tax year'],[Y+'-10-31','Self Assessment: paper return deadline','For the '+L(Y-1)+' tax year']].forEach(([d,t,u])=>add('tax',d,'',t,u,'tax|x'));
+ return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:CALORD.indexOf(a.t)-CALORD.indexOf(b.t)||a.title.localeCompare(b.title))}
+function calTab(){const now=new Date(),today=iso(now),Y=+view.cy||now.getFullYear(),off=view.cf||{},all=calItems(Y),items=all.filter(x=>!off[x.t]);
+ const sel=view.cs&&String(view.cs).slice(0,4)===String(Y)?view.cs:(Y===now.getFullYear()?today.slice(0,7):Y+'-01'),byDay=new Map(),perM=Array.from({length:12},()=>new Set());
+ for(const x of items){const d=new Date(x.d+'T00:00:00');for(let i=0;i<62;i++){const k=iso(d);if(k>x.e)break;if(k.startsWith(String(Y))){if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(x);perM[d.getMonth()].add(x)}d.setDate(d.getDate()+1)}}
+ const rel=d=>{const dd=Math.round((new Date(d+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);return dd===0?'today':dd===1?'tomorrow':dd===-1?'yesterday':dd<0?(-dd)+' days ago':'in '+dd+' days'};
+ const rng=x=>x.e>x.d?fd(x.d)+' to '+fd(x.e):fd(x.d);
+ const row=(x,when)=>{const c=CALT[x.t],h=`<span class="caldot" style="background:${c[1]}"></span><span class="calrt"><b>${esc(x.title)}</b><small>${esc(x.sub||c[0])}</small></span><span class="calrd">${esc(when||'')}</span>`;return x.go?`<button class="calr" data-a="calGo" data-id="${esc(x.go)}">${h}</button>`:`<div class="calr">${h}</div>`};
+ const chips=CALORD.map(k=>{const c=CALT[k],cnt=all.filter(x=>x.t===k).length;return`<button class="b s ${off[k]?'':'p'}" data-a="calF" data-id="${k}" aria-pressed="${!off[k]}"><i class="caldot" style="background:${c[1]}"></i>${c[0]} (${cnt})</button>`}).join('');
+ let soon='';if(Y===now.getFullYear()){const lim=iso(new Date(now.getTime()+45*864e5)),od=items.filter(x=>(x.t==='pay'||x.t==='dl')&&x.d<today).slice(-3),up=items.filter(x=>x.e>=today&&x.d<=lim).slice(0,8);
+  if(od.length||up.length)soon=`<div class="card"><h3>Coming up</h3>${od.map(x=>row(x,'overdue')).join('')}${up.map(x=>row(x,x.d<=today&&x.e>=today?'on now':rel(x.d))).join('')}</div>`}
+ const months=Array.from({length:12},(_,m)=>{const dim=new Date(Y,m+1,0).getDate(),lead=(new Date(Y,m,1).getDay()+6)%7,mk=Y+'-'+String(m+1).padStart(2,'0');let cells='';
+  for(let i=0;i<lead;i++)cells+='<span></span>';
+  for(let d=1;d<=dim;d++){const k=mk+'-'+String(d).padStart(2,'0'),it=byDay.get(k)||[],ty=[...new Set(it.map(x=>x.t))].slice(0,3),cls='cald'+(k===today?' today':'')+(k===sel?' sel':'')+(it.length&&k<today?' past':'');
+   cells+=it.length?`<button class="${cls}" data-a="calD" data-id="${k}" aria-label="${d} ${calMonth(Y,m)}, ${it.length} thing${it.length===1?'':'s'}">${d}<span class="caldots">${ty.map(t=>`<i style="background:${CALT[t][1]}"></i>`).join('')}</span></button>`:`<span class="${cls}">${d}</span>`}
+  return`<div class="calm${sel.slice(0,7)===mk?' calsel':''}"><button class="calmh" data-a="calM" data-id="${mk}"><span>${calMonth(Y,m).slice(0,3)}</span><small>${perM[m].size||''}</small></button><div class="calw"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>${cells}</div></div>`}).join('');
+ const isDay=sel.length>7,lo=isDay?sel:sel+'-01',hi=isDay?sel:sel+'-31',ag=items.filter(x=>x.e>=lo&&x.d<=hi),
+  ttl=isDay?new Date(sel+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):calMonth(Y,+sel.slice(5,7)-1)+' '+Y;
+ const agenda=`<div class="card" id="calag"><h3>${esc(ttl)}</h3>${isDay?'<div class="row"><button class="b s" data-a="calM" data-id="'+sel.slice(0,7)+'">Show the whole month</button></div>':''}${ag.length?ag.map(x=>row(x,isDay?'':rng(x))).join(''):'<span class="lbl">Nothing here'+(Object.values(off).some(Boolean)?' with these filters':' yet')+'. Events, deadlines, production runs, payments due and renewals appear automatically.</span>'}</div>`;
+ return`<h2>Year at a glance</h2><div class="row calbar"><button class="b s" data-a="calY" data-id="-1" aria-label="Previous year">‹</button><b class="caly">${Y}</b><button class="b s" data-a="calY" data-id="1" aria-label="Next year">›</button>${Y!==now.getFullYear()?'<button class="b s" data-a="calY" data-id="0">This year</button>':''}</div>
+ <div class="row calchips">${chips}</div>${soon}<div class="calg">${months}</div>${agenda}
+ <span class="lbl">Tap a month or a day with dots to see what is on. Tap an item to open it. Past events show their profit. Tax dates are the usual UK Self Assessment dates, so check yours on GOV.UK.</span>`}
 function pltabs(){return`<div class="row"><button class="b s ${view.pl==='ord'?'':'p'}" data-a="plEv">Events</button><button class="b s ${view.pl==='ord'?'p':''}" data-a="plOrd">Order planner</button></div>`}
 function opNewPlan(src){const t=()=>({id:uid(),qty:'',unit:'',ship:''});const P=src?JSON.parse(JSON.stringify(src)):{name:'New quote',pid:'',price:'',wp:'',wmix:'',fee:'',setup:'',extra:'',stock:'',pace:'',st:'',max:'',notes:'',tiers:[100,250,500].map(q=>({...t(),qty:String(q)}))};P.id=uid();if(src){P.name=(src.name||'Quote')+' copy';P.tiers.forEach(x=>x.id=uid())}return P}
 function opPlan(P){const {E,R,best}=opTiers(P),B=k=>`data-b="op|${P.id}|${k}"`,I=(l,k,ph,w)=>`<label class="f" ${w?`style="max-width:${w}px"`:''}><span>${l}</span><input type="number" min="0" step="any" inputmode="decimal" placeholder="${esc(ph||'')}" value="${esc(P[k])}" ${B(k)}></label>`,pc=opPace(P.pid);
@@ -1309,7 +1390,7 @@ function gsResults(q){const T=String(q).toLowerCase().split(/\s+/).filter(Boolea
  const cc=cw().clients.filter(x=>hit([x.name,x.contact,x.email].join(' ').toLowerCase())).slice(0,6).map(x=>({t:cwCn(x),s:'Client'+(x.contact?' · '+x.contact:''),id:'cc|'+x.id}));if(cc.length)G.push(['Clients',cc]);
  const SN={fees:'Fees',deals:'Bundles',tiers:'Kickstarter tiers',pack:'Packaging',cats:'Categories',data:'Backup and restore',look:'Display and shortcuts',history:'Change history'},st=stIndex().filter(e=>!(e.sec==='deals'&&/\((bundle|reward tier)\)$/.test(e.t))&&hit(e.kw.toLowerCase())).slice(0,8).map(e=>({t:e.t,s:'Settings · '+SN[e.sec],id:'set|'+e.sec+'|'+encodeURIComponent(e.go)}));if(st.length)G.push(['Settings',st]);return G}
 function gsModal(m){const G=gsResults(m.q);return`<div class="ov"><div class="md"><h3>Search</h3><input id="gsq" type="search" placeholder="Products, events, order or backer numbers, settings…" value="${esc(m.q||'')}" data-b="gs|q" aria-label="Search everything" autocomplete="off">${G===null?'<p class="lbl" style="margin-top:10px">Type at least two letters. You can search product names and SKUs, events and online periods, order references and Kickstarter backer numbers (like KS-12), bundles and settings.</p>':G.length?G.map(([h,L])=>`<div class="lbl" style="margin:12px 0 6px;font-weight:700">${h}</div>${L.map(r=>`<div style="margin:0 0 6px"><button class="b" style="white-space:normal;text-align:left;max-width:100%;width:100%" data-a="gsgo" data-id="${esc(r.id)}"><b style="display:block;overflow-wrap:anywhere">${esc(r.t)}</b>${r.s?`<span style="display:block;font-size:12px;font-weight:400;opacity:.8;overflow-wrap:anywhere">${esc(r.s)}</span>`:''}</button></div>`).join('')}`).join(''):'<p class="lbl" style="margin-top:10px">Nothing matches “'+esc(m.q)+'”.</p>'}<div class="row" style="margin:12px 0 0"><button class="b" data-a="closeModal">Close</button></div></div></div>`}
-const VKEY='maker_pl_view',VTABS=['today','overview','sheets','custom','money','products','planner','biz','topins','settings'];
+const VKEY='maker_pl_view',VTABS=['today','overview','sheets','custom','money','products','planner','cal','biz','topins','settings'];
 const UIK='maker_pl_ui';let UI={ts:'n',tt:'0',hc:'0',th:'a'};
 try{const o=JSON.parse(localStorage.getItem(UIK)||'null');if(o&&typeof o==='object')for(const k of Object.keys(UI))if(typeof o[k]==='string')UI[k]=o[k]}catch(e){}
 function uiApply(){const r=document.documentElement;r.setAttribute('data-ts',UI.ts);r.setAttribute('data-tt',UI.tt);r.setAttribute('data-hc',UI.hc);if(UI.th==='l'||UI.th==='d')r.setAttribute('data-theme',UI.th==='l'?'light':'dark');else r.removeAttribute('data-theme')}
@@ -1590,12 +1671,12 @@ var MK='';
 
 const AREAS=[
  {k:'today',l:'Today',ic:'🏠',items:[['today','Today',{tab:'today'}]]},
- {k:'sell',l:'Sell',ic:'🛍️',items:[['sheets','Sales and events',{tab:'sheets'}],['planner','Event planner',{tab:'planner',pl:''}],['custom','Custom work',{tab:'custom'}]]},
+ {k:'sell',l:'Sell',ic:'🛍️',items:[['sheets','Sales and events',{tab:'sheets'}],['planner','Event planner',{tab:'planner',pl:''}],['cal','Year at a glance',{tab:'cal'}],['custom','Custom work',{tab:'custom'}]]},
  {k:'stock',l:'Stock',ic:'📦',items:[['prod','Products',{tab:'products',ptab:'list'}],['runs','Production runs',{tab:'products',ptab:'runs'}],['adj','Adjustments',{tab:'products',ptab:'adj'}],['restock','Restock',{tab:'topins',it:'restock'}],['slow','Slow and dead stock',{tab:'topins',it:'slow'}],['labels','Labels',{tab:'labels'}],['ls','Line sheet',{tab:'linesheet'}]]},
  {k:'money',l:'Money',ic:'£',items:[['overview','Overview',{tab:'overview'}],['ledger','Money in and out',{tab:'money',mot:'ledger'}],['year','Year-end summary',{tab:'money',mot:'year'}],['biz','Expenses',{tab:'biz'}],['docs','Documents',{tab:'money',mot:'docs'}],['pay','Pay yourself',{tab:'topins',it:'pay'}]]},
  {k:'ins',l:'Insights',ic:'📈',items:[['top','Top products and deals',{tab:'topins',it:'top'}],['pi','Product insights',{tab:'topins',it:'prodins'}],['wr','Wrapped',{tab:'topins',it:'wrapped'}]]}];
 function navState(){const t=view.tab,pt=view.ptab==='runs'||view.ptab==='adj'?view.ptab:'list',it=view.it||'top',mo=view.mot==='year'||view.mot==='docs'?view.mot:'ledger';
- if(t==='today')return['today','today'];if(t==='sheets')return['sell','sheets'];if(t==='planner')return['sell','planner'];if(t==='custom')return['sell','custom'];
+ if(t==='today')return['today','today'];if(t==='sheets')return['sell','sheets'];if(t==='planner')return['sell','planner'];if(t==='cal')return['sell','cal'];if(t==='custom')return['sell','custom'];
  if(t==='products')return['stock',pt==='runs'?'runs':pt==='adj'?'adj':'prod'];if(t==='labels')return['stock','labels'];if(t==='linesheet')return['stock','ls'];
  if(t==='topins'){if(it==='restock')return['stock','restock'];if(it==='slow')return['stock','slow'];if(it==='pay')return['money','pay'];if(it==='wrapped')return['ins','wr'];if(it==='prodins')return['ins','pi'];return['ins','top']}
  if(t==='overview')return['money','overview'];if(t==='money')return['money',mo];if(t==='biz')return['money','biz'];return[null,null]}
@@ -1637,7 +1718,7 @@ function render(){ccBump();
  navBars();
  const f=document.activeElement,key=f&&f.dataset?f.dataset.b:null,ss=f&&f.selectionStart;
  let h=S.sample?`<div class="note"><span>You’re viewing sample data.</span><button class="b s ${armed==='clr'?'d':''}" data-a="clearSample">${armed==='clr'?'Confirm: clear everything':'Clear sample data'}</button></div>`:'';
- h+=subNav();h+=undoBar();h+=view.tab==='today'?todayTab():view.tab==='overview'?bkBanner()+syBanner()+ovw():view.tab==='products'?prods():view.tab==='labels'?labelsTab():view.tab==='linesheet'?lineSheetTab():view.tab==='planner'?plannerTab():view.tab==='biz'?bizTab():view.tab==='custom'?cwTab():view.tab==='money'?moTab():view.tab==='topins'?topTab():view.tab==='settings'?settingsTab():(view.sheet&&cur()?detail():list());
+ h+=subNav();h+=undoBar();h+=view.tab==='today'?todayTab():view.tab==='overview'?bkBanner()+syBanner()+ovw():view.tab==='products'?prods():view.tab==='labels'?labelsTab():view.tab==='linesheet'?lineSheetTab():view.tab==='planner'?plannerTab():view.tab==='cal'?calTab():view.tab==='biz'?bizTab():view.tab==='custom'?cwTab():view.tab==='money'?moTab():view.tab==='topins'?topTab():view.tab==='settings'?settingsTab():(view.sheet&&cur()?detail():list());
  document.getElementById('app').innerHTML=h;cardsDecorate();mtDecorate();wrAnim();stScroll();viewSave();try{document.documentElement.style.setProperty('--hh',(document.querySelector('header').offsetHeight-1)+'px')}catch(x){}
  if(!(view.modal&&view.modal.t==='scan'&&document.getElementById('scv'))){const M=document.getElementById('modal'),SS=['.ov','.md','.kpl','.kpc','.scroll'],old=view.modal&&M.firstChild&&MK===view.modal.t?SS.map(q=>[...M.querySelectorAll(q)].map(e=>e.scrollTop)):null;M.innerHTML=view.modal?modal():'';MK=view.modal?view.modal.t:'';if(old)SS.forEach((q,k)=>[...M.querySelectorAll(q)].forEach((e,i)=>{if(old[k][i])e.scrollTop=old[k][i]}))}
  try{mdA11y()}catch(x){}
